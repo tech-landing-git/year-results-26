@@ -1,0 +1,314 @@
+@use 'sass:list';
+
+// Геометрия ассетов (замерено по непрозрачным пикселям кадров):
+//   cover.webp         2000×1125 (16:9), темное пятно под ёлку — центр (50 %, 86 %)
+//   tree.webm          834×1112, основание ствола на 92 % высоты кадра, ёлка по центру
+//   snowman.webm       834×1112, низ на 93 %, фигура по центру кадра
+//   mascot.webm        834×1112, низ на 89 %, центр фигуры на 62 % ширины кадра
+//   title.webm         1112×834, текст занимает почти весь кадр
+//
+// Композиция: большая ёлка по центру площади, заголовок поверх ее верхней половины.
+// Маскот — крупный передний план слева, ниже середины. Снеговик меньше и стоит
+// за ёлкой справа, выглядывая из-за ветвей. Точки — в долях картинки.
+$cover-ratio: calc(16 / 9);
+
+$spot-y: 0.865; // где стоит ёлка
+$tree-h: 0.85; // высота кадра ёлки
+
+$title-cy: 0.47; // центр заголовка по вертикали (на верхней половине ёлки)
+$title-h: 0.34; // высота кадра заголовка
+
+// Персонажи: x — центр фигуры, y — где стоят ноги, h — высота кадра (всё в долях картинки)
+$snowman-x: 0.62;
+$snowman-y: 0.84; // ещё чуть ниже
+$snowman-h: 0.20;
+$mascot-x: 0.20;
+$mascot-y: 0.93; // чуть правее и ниже, ноги ещё в кадре
+$mascot-h: 0.48;
+
+// Cover 16:9: сцена заполняет окно без полей. Небольшой overscan — запас под параллакс.
+$overscan: 1.03;
+
+// Параллакс: depth — макс. сдвиг от курсора (к краю окна), lift — сдвиг по вертикали,
+// пока обложка уходит при прокрутке (доля высоты обложки; + отстает, − обгоняет).
+// Ближе к зрителю — больше. Сдвиг шагает по 2px, как пиксели обложки.
+$layers: (
+  'bg': (18px, 40cqh),
+  'snow-back': (3px, 25cqh),
+  'tree': (22px, 18cqh), // основной параллакс
+  'snowman': (16px, 14cqh), // почти как ёлка, чтобы выглядывание не разъезжалось
+  'mascot': (8px, 6cqh),
+  'title': (8px, -12cqh),
+  'snow-front': (6px, -22cqh),
+);
+
+:host {
+  position: relative;
+  display: block;
+  // --demo-h — высота панели сценариев прототипа (в продукте — высота хедера)
+  height: calc(100svh - var(--demo-h, 0px));
+  min-height: 560px;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  background: var(--rt-night-800);
+
+  // Сцена 16:9 cover: без letterbox, лишнее срезается по краям.
+  --stage-h: calc(max(100cqh, 100cqw / #{$cover-ratio}) * #{$overscan});
+  --stage-w: calc(max(100cqw, 100cqh * #{$cover-ratio}) * #{$overscan});
+  --stage-top: calc((100cqh - var(--stage-h)) * 0.55);
+
+  scroll-snap-align: start;
+}
+
+// ── Параллакс ──────────────────────────────────────────────────────────────
+// --mx/--my ставит cover.ts по курсору, --sy — анимация прокрутки ниже
+// (@property --sy зарегистрировано в styles.scss).
+@each $name, $d in $layers {
+  .#{$name} {
+    --depth: #{list.nth($d, 1)};
+    --lift: #{list.nth($d, 2)};
+  }
+}
+
+.layer {
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) translate(
+    round(calc(var(--mx, 0) * var(--depth) * -1), 2px),
+    round(calc(var(--my, 0) * var(--depth) * -0.6 + var(--sy, 0) * var(--lift)), 2px)
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    :host {
+      animation: cover-leave linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes cover-leave {
+  from {
+    --sy: 0;
+  }
+  to {
+    --sy: 1;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+video {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+// ── Сцена: фон, ёлка, заголовок ────────────────────────────────────────────
+.stage {
+  position: absolute;
+  left: 50%;
+  top: var(--stage-top);
+  width: var(--stage-w);
+  height: var(--stage-h);
+  margin-left: calc(var(--stage-w) / -2);
+  // без z-index/transform — иначе задний снег не пройдет между фоном и ёлкой
+}
+
+.bg,
+.bg img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bg {
+  z-index: 0;
+}
+.bg img {
+  object-fit: cover;
+}
+
+.tree {
+  z-index: 2;
+  left: 50%;
+  height: $tree-h * 100%;
+  aspect-ratio: 834 / 1112;
+  translate: -50% 0;
+  bottom: calc((1 - #{$spot-y}) * 100% - #{$tree-h * 0.08} * 100%);
+}
+
+.identity-block {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 6px 18px 6px 6px;
+  background: rgba(18, 5, 46, 0.82);
+  border: none;
+  border-radius: 14px;
+  box-shadow: none;
+  max-width: min(520px, 88cqw);
+}
+
+.identity-block .avatar {
+  --size: 52px;
+  border: none;
+  box-shadow: none;
+  flex: none;
+}
+
+.identity-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.identity-name {
+  font-size: 20px;
+  line-height: 1.15;
+  color: var(--rt-snow);
+  margin: 0;
+}
+
+.identity-block .eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--rt-accent);
+  font-weight: 700;
+  margin: 0;
+}
+
+.identity-block .scope {
+  font-size: 13px;
+  color: var(--rt-text-muted);
+  margin: 0;
+}
+
+/* Significantly larger title as requested */
+.title {
+  z-index: 3;
+  left: 50%;
+  top: $title-cy * 100%;
+  translate: -50% -50%;
+  aspect-ratio: 1112 / 834;
+  height: min(var(--stage-h) * 0.48, 520px); // сильно увеличен
+}
+
+.title {
+  z-index: 3;
+  left: 50%;
+  top: $title-cy * 100%;
+  translate: -50% -50%;
+  aspect-ratio: 1112 / 834;
+  // увеличен: над ним — блок идентичности, поэтому чуть ниже и крупнее
+  height: min(var(--stage-h) * 0.42, 92cqw * 834 / 1112);
+  top: 50%;
+}
+
+// ── Снег ───────────────────────────────────────────────────────────────────
+.snow-back {
+  z-index: 1;
+}
+.snow-front {
+  z-index: 7; // перед персонажами и ёлкой
+  // запас по краям на сдвиг слоя, снизу — на подъем при прокрутке
+  inset: -40px -40px -30cqh;
+}
+
+// ── Персонажи в толпе ──────────────────────────────────────────────────────
+// Позиция считается в координатах обложки от точки на картинке; на узких
+// экранах, где края картинки срезаны, персонаж прижимается к краю окна.
+.snowman,
+.mascot {
+  z-index: 3;
+  height: var(--h);
+  aspect-ratio: 834 / 1112;
+  --w: calc(var(--h) * 834 / 1112);
+  --x: calc(50cqw + var(--stage-w) * (var(--px) - 0.5)); // точка на картинке → экран
+}
+.snowman {
+  --rotate: 10deg; // немного по часовой, голова выглядывает правее
+  z-index: 1; // за ёлкой (ёлка — z2), поверх дальнего снега
+  --h: max(var(--stage-h) * #{$snowman-h}, 160px);
+  --px: #{$snowman-x};
+  // Центр фигуры у правого края кроны: ёлка по центру, ширина кадра = высота × 834/1112.
+  left: calc(50cqw + var(--stage-h) * #{$tree-h} * 834 / 1112 * 0.28 - var(--w) * 0.5);
+  top: calc(var(--stage-top) + var(--stage-h) * #{$snowman-y} - var(--h) * 0.93);
+}
+.mascot {
+  z-index: 4;
+  --h: max(var(--stage-h) * #{$mascot-h}, 340px);
+  --px: #{$mascot-x};
+  left: max(-14cqw, var(--x) - var(--w) * 0.62);
+  top: calc(var(--stage-top) + var(--stage-h) * #{$mascot-y} - var(--h) * 0.89);
+}
+
+// Узкий экран: заголовок по центру обложки и шире окна (края кадра срезаются),
+// блок имени — по контенту, до краёв экрана только если текст сам до них дотягивается.
+// Снеговик чуть выше, но под буквами.
+@media (max-width: 700px) {
+  // 122% ширины: боковые скобки кадра уходят за край, буквы остаются в окне.
+  $title-w: 122cqw;
+  $title-h: calc(#{$title-w} * 834 / 1112);
+
+  .identity-block {
+    top: auto;
+    // низ блока — над буквами (они в верхней части кадра); вторая строка растёт вверх
+    bottom: calc(50cqh + #{$title-h} * 0.42 + 16px);
+    left: 50%;
+    right: auto;
+    width: max-content;
+    max-width: calc(100cqw - 32px);
+    transform: translateX(-50%);
+    padding: 6px 12px 6px 6px;
+    gap: 10px;
+  }
+
+  .identity-block .avatar {
+    --size: 40px;
+  }
+
+  .identity-name {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .title {
+    width: $title-w;
+    height: auto;
+    // центр кадра на середине обложки: буквы выше середины кадра и садятся по центру экрана
+    top: calc(50cqh - var(--stage-top));
+  }
+
+  .snowman {
+    --h: max(var(--stage-h) * 0.15, 110px);
+    left: calc(50cqw + var(--stage-h) * #{$tree-h} * 834 / 1112 * 0.22 - var(--w) * 0.42);
+  }
+
+  .mascot {
+    --h: max(var(--stage-h) * 0.34, 190px);
+    left: max(-20cqw, var(--x) - var(--w) * 0.5);
+    top: calc(var(--stage-top) + var(--stage-h) * 0.96 - var(--h) * 0.89);
+  }
+}
+
+

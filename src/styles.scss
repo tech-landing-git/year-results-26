@@ -1,0 +1,666 @@
+/* Базовый стиль прототипа v2. Вёрстка пока нейтральная, цвета — из ретро-библиотеки
+   src/styles/_tokens.scss (переменные --rt-*). Пиксельная стилизация блоков — следующий шаг. */
+
+@use 'styles/tokens';
+
+@include tokens.emit;
+
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--rt-text);
+  background: var(--rt-page-bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, p { margin: 0; }
+
+/* Демо-панель */
+.demo {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 10px 16px;
+  background: var(--rt-page-bg-deep); color: var(--rt-text); font-size: 13px;
+  border-bottom: 1px solid var(--rt-line);
+}
+.demo-title { opacity: .6; margin-right: 4px; }
+.demo button {
+  border: 1px solid var(--rt-line); background: transparent; color: inherit;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer; font: inherit;
+}
+.demo button.active { background: var(--rt-accent); color: var(--rt-snow); border-color: var(--rt-accent); }
+.demo-notes { margin-left: auto; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
+/* Экраны прилипают к обложке и карточкам. Жёсткий stop: always убран —
+   из‑за него колесо обрывалось на каждом экране. Плавный переход — в page.ts. */
+html {
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: var(--demo-h, 0px);
+}
+
+/* Прогресс ухода экрана (0..1) при прокрутке — cover + village/fireworks/room.
+   Зарегистрировано, чтобы значение интерполировалось и наследовалось слоями. */
+@property --sy {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - var(--demo-h, 0px));
+  padding: 48px 16px;
+  scroll-snap-align: start;
+}
+.screen-inner {
+  width: 100%;
+  max-width: 1100px;
+  display: grid;
+  justify-items: stretch;
+  gap: 24px;
+}
+/* По умолчанию 3 равные колонки окна сцены (village / fireworks).
+   Room — 2 колонки на всю ширину окна. .wide — на всю строку. */
+.card-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+  justify-content: start;
+}
+bz-screen.scene-room .card-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+bz-screen.scene-room .card-row[data-n='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.card-row:has(.wide) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.screen .card,
+.screen .card.wide { width: 100%; }
+.card-row .wide { grid-column: 1 / -1; }
+
+/* 1024: карточки на всю ширину, сетка колонок как на десктопе. */
+@media (max-width: 1024px) {
+  .scene-village .card-row,
+  .scene-fireworks .card-row,
+  .scene-room .card-row,
+  .screen-inner {
+    max-width: none;
+  }
+}
+
+/* 801–859: у админской grid-3 (rank/team) естественно не хватает ~10px на
+   третью колонку (нужно 752px), блок становится выше и уезжает в zoom —
+   получается «другое состояние» экрана. Фиксируем 3 колонки: на 860+ это
+   и так естественная раскладка, на 801–859 она просто продлевается вниз. */
+@media (min-width: 801px) and (max-width: 1024px) {
+  .scene-snow .grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .demo { display: none; }
+  .card-row,
+  .card-row:has(.wide),
+  bz-screen.scene-room .card-row,
+  bz-screen.scene-room .card-row[data-n='1'] {
+    grid-template-columns: 1fr;
+  }
+  /* Запас под плавающую «Скачать итоги». Обложку не трогаем: кнопки там нет,
+     а padding сжимает сцену и оставляет полосу снизу. */
+  bz-screen:not(bz-cover) {
+    padding-bottom: 96px;
+  }
+  .screen:has(.card-row) { padding: 20px 0 96px; }
+  .scene-village .card-row,
+  .scene-fireworks .card-row,
+  .scene-room .card-row,
+  .scene-snow .card-row,
+  .card-row {
+    width: 100%;
+    max-width: none;
+  }
+  .stat { padding: 10px 12px; }
+  .finale-download,
+  .finale-download.download-fab {
+    white-space: nowrap;
+    font-size: 14px;
+    padding: 12px 16px;
+    gap: 8px;
+  }
+}
+
+.state { text-align: center; color: var(--rt-text-muted); display: grid; gap: 8px; }
+.state h2 { color: var(--rt-text); font-size: 40px; }
+
+.hero { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.hero h2 { font-size: 40px; line-height: 1.15; }
+.hero .avatar { margin-bottom: 10px; }
+.eyebrow { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--rt-accent-text); font-weight: 600; }
+.scope { color: var(--rt-text-muted); font-size: 16px; }
+
+.grid-3 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+.finale {
+  display: grid;
+  gap: 22px;
+  justify-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 780px;
+}
+.finale-title {
+  position: relative;
+  display: grid;
+  place-items: center;
+  // Розовая подсветка под картинкой
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--rt-brand-pink) 35%, transparent))
+    drop-shadow(0 0 48px color-mix(in srgb, var(--rt-neon-pink) 27%, transparent))
+    drop-shadow(0 12px 40px color-mix(in srgb, var(--rt-brand-pink) 22%, transparent));
+}
+.finale-title-img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: min(720px, 88cqw);
+  height: auto;
+  aspect-ratio: 1157 / 438;
+  object-fit: contain;
+  image-rendering: auto;
+  user-select: none;
+  pointer-events: none;
+}
+.finale .foot {
+  position: relative;
+  z-index: 1;
+}
+/* Поздравление под ретро-заголовком (финальный экран). */
+.finale-text {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.finale-sign {
+  position: relative;
+  z-index: 1;
+  font-size: 15px;
+  color: var(--rt-text-muted);
+}
+
+/* Поздравление — стеклянная плашка: неоновая рамка, как у карточек,
+   внутри — размытый фон первого экрана (город), сетка и тёмный тон. */
+.finale-panel {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  align-content: center;
+  padding: 30px 34px 26px;
+  width: min(720px, 100%);
+}
+.finale-panel .finale-text {
+  margin: 0;
+}
+.finale-panel .finale-sign {
+  margin: 0;
+}
+
+/* Кнопка «Скачать итоги» (скачивание подключим отдельно — сейчас заготовка):
+   неоновый пиксель с вырезанными углами, бегущий блик, наезд на hover.
+   Свечение — drop-shadow (box-shadow clip-path обрезает). */
+.finale-download {
+  --px: 5px; // размер ступени выреза
+  position: relative;
+  overflow: hidden;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 28px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--rt-snow);
+  background: linear-gradient(180deg, var(--rt-neon-pink) 0%, var(--rt-brand-pink) 100%);
+  clip-path: polygon(
+    var(--px) 0,
+    calc(100% - var(--px)) 0,
+    calc(100% - var(--px)) var(--px),
+    100% var(--px),
+    100% calc(100% - var(--px)),
+    calc(100% - var(--px)) calc(100% - var(--px)),
+    calc(100% - var(--px)) 100%,
+    var(--px) 100%,
+    var(--px) calc(100% - var(--px)),
+    0 calc(100% - var(--px)),
+    0 var(--px)
+  );
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--rt-neon-pink) 55%, transparent))
+    drop-shadow(0 4px 16px color-mix(in srgb, var(--rt-brand-pink) 40%, transparent));
+  transition: transform 140ms ease, filter 200ms ease;
+}
+/* Бегущий блик: короткая вспышка каждые ~3.4s. */
+.finale-download::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--rt-snow) 55%, transparent) 50%,
+    transparent
+  );
+  transform: skewX(-18deg) translateX(-160%);
+  animation: finale-download-shine 3.4s ease-in-out 0.8s infinite;
+}
+.finale-download:hover {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--rt-neon-pink) 75%, transparent))
+    drop-shadow(0 8px 22px color-mix(in srgb, var(--rt-brand-pink) 55%, transparent));
+}
+.finale-download:active {
+  transform: translateY(1px);
+}
+.finale-download:focus-visible {
+  outline: 2px solid var(--rt-lavender-200);
+  outline-offset: 3px;
+}
+.finale-download:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+.finale-download:disabled:hover {
+  transform: none;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--rt-neon-pink) 55%, transparent))
+    drop-shadow(0 4px 16px color-mix(in srgb, var(--rt-brand-pink) 40%, transparent));
+}
+.finale-download .fd-arrow {
+  flex: none;
+}
+
+/* После .finale-download, иначе position: relative перебивает fixed и кнопка не видна. */
+.finale-download.download-fab {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: 24px;
+  z-index: 80;
+  margin-top: 0;
+  translate: -50% 0;
+}
+@keyframes finale-download-shine {
+  0%, 55% {
+    transform: skewX(-18deg) translateX(-160%);
+  }
+  85%, 100% {
+    transform: skewX(-18deg) translateX(420%);
+  }
+}
+
+/* Карточка — неоновое пиксельное окно: розовая рамка со ступенчатыми углами
+   и свечением, тёмный фон с сеткой 12px, тонкая внутренняя линия.
+   Рамка — из двух «силуэтов» (clip-path со ступеньками по углам):
+   ::before — светящаяся неоновая плашка с пиксельными акцентами,
+   ::after — тёмная вставка с сеткой. Сцены не перекрашивают карточки отдельно. */
+.card,
+.banner,
+.finale-panel {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  --px-step: 7px; // размер ступени выреза в углу
+  --card-frame: 4px; // толщина рамки
+  --card-frame-clip: polygon(
+    calc(var(--px-step) * 2) 0,
+    calc(100% - var(--px-step) * 2) 0,
+    calc(100% - var(--px-step) * 2) var(--px-step),
+    calc(100% - var(--px-step)) var(--px-step),
+    calc(100% - var(--px-step)) calc(var(--px-step) * 2),
+    100% calc(var(--px-step) * 2),
+    100% calc(100% - var(--px-step) * 2),
+    calc(100% - var(--px-step)) calc(100% - var(--px-step) * 2),
+    calc(100% - var(--px-step)) calc(100% - var(--px-step)),
+    calc(100% - var(--px-step) * 2) calc(100% - var(--px-step)),
+    calc(100% - var(--px-step) * 2) 100%,
+    calc(var(--px-step) * 2) 100%,
+    calc(var(--px-step) * 2) calc(100% - var(--px-step)),
+    calc(var(--px-step)) calc(100% - var(--px-step)),
+    calc(var(--px-step)) calc(100% - var(--px-step) * 2),
+    0 calc(100% - var(--px-step) * 2),
+    0 calc(var(--px-step) * 2)
+  );
+}
+/* Неоновая рамка: плашка + пиксельные акценты на ступеньках углов + свечение. */
+.card::before,
+.banner::before,
+.finale-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--rt-neon-rose);
+  background-image:
+    linear-gradient(var(--rt-lavender-100), var(--rt-lavender-100)) 2px 2px / 10px 10px no-repeat,
+    linear-gradient(var(--rt-lavender-100), var(--rt-lavender-100)) calc(100% - 12px) 2px / 10px 10px no-repeat,
+    linear-gradient(var(--rt-lavender-100), var(--rt-lavender-100)) 2px calc(100% - 12px) / 10px 10px no-repeat,
+    linear-gradient(var(--rt-lavender-100), var(--rt-lavender-100)) calc(100% - 12px) calc(100% - 12px) / 10px 10px no-repeat;
+  clip-path: var(--card-frame-clip);
+  filter:
+    drop-shadow(0 0 2px color-mix(in srgb, var(--rt-neon-rose) 85%, transparent))
+    drop-shadow(0 0 12px color-mix(in srgb, var(--rt-neon-rose) 40%, transparent));
+}
+/* Тёмная база вставки: надёжный фон под стекло (на случай, если картинка
+   сцены не загрузилась). Сетка и линия — на слое .card-glass. */
+.card::after,
+.banner::after,
+.finale-panel::after {
+  content: '';
+  position: absolute;
+  inset: var(--card-frame);
+  background: var(--rt-night-950);
+  clip-path: var(--card-frame-clip);
+}
+/* «Стекло»: размытая сцена ВНУТРИ карточки. На backdrop-filter не опираемся:
+   в некоторых браузерах/на некоторых машинах он не работает (карточка остаётся
+   глухой), а обычный filter: blur работает везде. Картинка больше окна
+   (inset: -16px), чтобы размытие не выбеливало края. */
+.card .card-glass,
+.banner .card-glass,
+.finale-panel .card-glass {
+  position: absolute;
+  inset: var(--card-frame);
+  clip-path: var(--card-frame-clip);
+  overflow: hidden;
+  pointer-events: none;
+}
+.card-glass-bg {
+  position: absolute;
+  inset: -16px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(8px);
+}
+/* Сцены в стекле — те же ассеты, что фон на экране. */
+.scene-village .card-glass-bg {
+  background-image: url('/assets/retro/village-L1.webp'), url('/assets/retro/village-L2.webp');
+}
+.scene-fireworks .card-glass-bg {
+  background-image: url('/assets/retro/3-fireworks.webp'), url('/assets/retro/3-bg.webp');
+}
+.scene-room .card-glass-bg {
+  background-image: url('/assets/retro/room-bg.webp');
+}
+.scene-snow .card-glass-bg {
+  background-image: url('/assets/retro/snow-bg.webp');
+}
+.scene-finale .card-glass-bg {
+  background-image: url('/assets/retro/cover.webp');
+}
+/* Поверх картинки: сетка 12px, тёмный тон 70% и тонкая линия по рамке. */
+.card-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--rt-lavender-500) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--rt-lavender-500) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--rt-night-950) 70%, transparent), color-mix(in srgb, var(--rt-night-950) 70%, transparent));
+  background-size: 12px 12px, 12px 12px, 100% 100%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rt-lavender-200) 40%, transparent);
+}
+/* Контент — поверх рамы. */
+.card > *,
+.banner > *,
+.finale-panel > * {
+  position: relative;
+  z-index: 1;
+}
+/* Блик, следующий за курсором при hover (вместе с 3D-tilt, см. setupCardTilt). */
+.card-shine {
+  position: absolute;
+  inset: var(--card-frame);
+  z-index: 2;
+  pointer-events: none;
+  clip-path: var(--card-frame-clip);
+  opacity: 0;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--rt-lavender-100) 20%, transparent),
+    transparent 60%
+  );
+  mix-blend-mode: screen;
+  transition: opacity 250ms ease;
+}
+.card:hover .card-shine { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+  .card-shine { display: none; }
+  .finale-download { transition: none; }
+  .finale-download::after { animation: none; }
+}
+.card {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 20px 18px 16px;
+  /* 3D-tilt: transform пишет JS (setupCardTilt) inline и только во время hover.
+     Важно: в покое у .card нет ни transform, ни will-change — постоянный
+     transform делает карточку backdrop-root, и стекло вставки
+     (backdrop-filter на ::after) перестаёт видеть сцену. */
+  transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card:hover {
+  transition-duration: 120ms;
+}
+/* Админские карточки — рамка светится светло-лавандовой, акценты — брендовым. */
+.card.accent::before {
+  background-color: var(--rt-lavender-200);
+  background-image:
+    linear-gradient(var(--rt-brand-pink), var(--rt-brand-pink)) 2px 2px / 10px 10px no-repeat,
+    linear-gradient(var(--rt-brand-pink), var(--rt-brand-pink)) calc(100% - 12px) 2px / 10px 10px no-repeat,
+    linear-gradient(var(--rt-brand-pink), var(--rt-brand-pink)) 2px calc(100% - 12px) / 10px 10px no-repeat,
+    linear-gradient(var(--rt-brand-pink), var(--rt-brand-pink)) calc(100% - 12px) calc(100% - 12px) / 10px 10px no-repeat;
+  filter:
+    drop-shadow(0 0 2px color-mix(in srgb, var(--rt-lavender-200) 90%, transparent))
+    drop-shadow(0 0 16px color-mix(in srgb, var(--rt-lavender-200) 50%, transparent));
+}
+.card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-head h2 { font-size: 24px; letter-spacing: 0.02em; }
+.badge {
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 0;
+  background: var(--rt-accent); color: var(--rt-snow);
+  box-shadow: 2px 2px 0 var(--rt-brand-pink-dark);
+}
+/* Подзаголовок карточки: розовый пиксель-маркер слева. */
+.lead {
+  position: relative;
+  padding-left: 14px;
+  color: var(--rt-text-muted); font-size: 14px; line-height: 1.4;
+}
+.lead::before {
+  content: ''; position: absolute; left: 0; top: 5px;
+  width: 8px; height: 8px; background: var(--rt-accent);
+}
+/* Пиксельный разделитель между шапкой карточки и данными. */
+.card-rule {
+  height: 4px;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--rt-lavender-400) 45%, transparent) 10px, transparent 10px);
+  background-size: 22px 100%;
+}
+.card-body { display: grid; gap: 14px; }
+
+/* Пиксельная плашка: тёмная подложка с сеткой, бевель (светлая грань
+   сверху-слева, тёмная снизу-справа) и жёсткая смещённая тень — как в
+   16-битном UI. Переиспользуется у значений, процентилей и рейтингов. */
+@mixin pixel-plaque {
+  background-color: color-mix(in srgb, var(--rt-surface) 82%, transparent);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--rt-lavender-500) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--rt-lavender-500) 7%, transparent) 1px, transparent 1px);
+  background-size: 12px 12px;
+  box-shadow:
+    inset 2px 2px 0 color-mix(in srgb, var(--rt-lavender-100) 12%, transparent),
+    inset -2px -2px 0 color-mix(in srgb, var(--rt-night-950) 55%, transparent),
+    4px 4px 0 color-mix(in srgb, var(--rt-night-950) 50%, transparent);
+}
+/* Значение на пиксельной плашке: подпись-чип с маркером, крупное число
+   с жёсткой тенью. Первое (big) значение карточки — с брендовым акцентом. */
+.stat {
+  display: grid; gap: 6px;
+  padding: 10px 14px;
+  border: 2px solid color-mix(in srgb, var(--rt-surface-border) 55%, transparent);
+  @include pixel-plaque;
+}
+.stat.big {
+  border-color: color-mix(in srgb, var(--rt-accent) 60%, transparent);
+  box-shadow:
+    inset 2px 2px 0 color-mix(in srgb, var(--rt-lavender-100) 12%, transparent),
+    inset -2px -2px 0 color-mix(in srgb, var(--rt-night-950) 55%, transparent),
+    4px 4px 0 color-mix(in srgb, var(--rt-brand-pink-dark) 55%, transparent);
+}
+.stat-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--rt-text-muted);
+}
+.stat-label::before {
+  content: ''; flex: none; width: 6px; height: 6px;
+  background: var(--rt-lavender-500);
+}
+.stat.big .stat-label::before { background: var(--rt-accent); }
+/* Числа и ссылки берут только роли --rt-number* / --rt-link*. */
+.stat-value {
+  font-size: var(--rt-number-size);
+  font-weight: 800;
+  letter-spacing: .01em;
+  color: var(--rt-number);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 2px 2px 0 var(--rt-page-bg-deep);
+}
+.stat.big .stat-value {
+  font-size: var(--rt-number-size-big);
+  color: var(--rt-number-strong);
+  text-shadow: 3px 3px 0 var(--rt-page-bg-deep), 0 0 22px color-mix(in srgb, var(--rt-number-strong) 30%, transparent);
+}
+.stat-value.muted { color: var(--rt-text-muted); }
+.stat-caption { font-size: 13px; line-height: 1.4; color: var(--rt-text-muted); }
+.spec-note {
+  margin-top: 4px; font-size: 12px; line-height: 1.4;
+  padding: 6px 8px; border-radius: 6px; background: color-mix(in srgb, var(--rt-note) 14%, transparent); color: var(--rt-note);
+}
+
+a.tender-title {
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--rt-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a.tender-title:hover { color: var(--rt-link-hover); }
+.empty { color: var(--rt-text-muted); }
+
+/* Процентиль — плашка, как у значений; «топ» подсвечен золотым
+   (золото — акцент наград в палитре, мятный оставляем только для «хороших» значений). */
+.percentile {
+  display: grid; gap: 4px; padding: 10px 14px;
+  border: 2px solid color-mix(in srgb, var(--rt-night-600) 90%, transparent);
+  @include pixel-plaque;
+}
+.percentile.top {
+  border-color: color-mix(in srgb, var(--rt-note) 55%, transparent);
+  background-color: color-mix(in srgb, var(--rt-note) 13%, var(--rt-surface));
+}
+.top-badge { font-weight: 700; color: var(--rt-note); font-size: 14px; }
+
+/* Рейтинги: каждая доска — плашка, заголовок — чип, как подпись значения. */
+.board {
+  padding: 10px 14px;
+  border: 2px solid color-mix(in srgb, var(--rt-surface-border) 40%, transparent);
+  @include pixel-plaque;
+}
+.board h3 {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--rt-text-muted);
+  margin-bottom: 10px;
+}
+.board h3::before {
+  content: ''; flex: none; width: 6px; height: 6px;
+  background: var(--rt-accent-text);
+}
+.board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.board li { display: grid; grid-template-columns: 20px 32px 1fr; align-items: center; gap: 4px 10px; }
+.board li.empty { display: block; }
+.place { font-weight: 700; color: var(--rt-accent-text); }
+.who { font-size: 14px; line-height: 1.25; }
+.score { grid-column: 3; font-size: 13px; color: var(--rt-text-muted); margin-top: -4px; }
+
+/* Аватар */
+.avatar {
+  --size: 40px;
+  flex: none; width: var(--size); height: var(--size); border-radius: 50%;
+  display: grid; place-items: center; overflow: hidden;
+  background: var(--rt-lavender-300); color: var(--rt-night-800); font-weight: 700; font-size: calc(var(--size) * .36);
+}
+.avatar.square { border-radius: 12px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.foot { color: var(--rt-text-muted); font-size: 13px; }
+
+/* Карточки читаются поверх яркого неба долины, но не глушат пиксель-арт.
+   Ширина ограничена, чтобы на широком окне они не залезали на персонажей
+   и во всех сценах блок был одной ширины (в room без лимита карточки на
+   2 колонки растягивались на всё окно и шире других экранов). */
+.scene-village .card-row,
+.scene-fireworks .card-row,
+.scene-room .card-row {
+  max-width: 1040px;
+}
+/* Фон карточек общий — см. .card / .banner выше. Здесь только вёрстка сцен. */
+.scene-village .banner,
+.scene-fireworks .banner {
+  max-width: 640px;
+}
+/* Режим S (≤800px), правило 7 RESPONSIVE.md: масштаб карточек и чисел —
+   единый для ВСЕХ данных экранов (.screen — любой bz-screen; cover — не .screen). */
+@media (max-width: 800px) {
+  .screen .card {
+    padding: 14px;
+    gap: 8px;
+  }
+  .screen {
+    --rt-number-size-big: 28px;
+  }
+  .screen .card-row {
+    gap: 10px;
+  }
+  .finale-panel {
+    padding: 22px 18px;
+    gap: 8px;
+  }
+}
+
+/* Баннер вместо нулевых карточек (поставщик / пустой год) */
+.card-row .banner { width: 100%; align-self: stretch; }
+.banner {
+  display: grid; gap: 8px; justify-items: start; align-content: center;
+  padding: 24px;
+}
+.banner h2 { font-size: 20px; }
+.banner p { color: var(--rt-text-muted); max-width: 640px; line-height: 1.45; }
+.banner-action {
+  margin-top: 6px; padding: 8px 14px; border-radius: 0; border: 0;
+  background: var(--rt-accent); color: var(--rt-snow); text-decoration: none; font-weight: 700; font-size: 14px;
+  box-shadow: 3px 3px 0 var(--rt-brand-pink-dark);
+}

@@ -1,0 +1,358 @@
+<nav class="demo" aria-label="Сценарии прототипа">
+  <span class="demo-title">Сценарий:</span>
+  @for (s of scenarios; track s.id) {
+    <button
+      type="button"
+      [class.active]="scenario() === s.id"
+      [title]="s.hint"
+      (click)="scenario.set(s.id)"
+    >
+      {{ s.label }}
+    </button>
+  }
+  <label class="demo-notes">
+    <input
+      type="checkbox"
+      [checked]="notes.visible()"
+      (change)="notes.visible.set(!notes.visible())"
+    />
+    Формулы из спеки
+  </label>
+</nav>
+
+<main class="screens">
+  @switch (response()?.status) {
+    @case (undefined) {
+      <bz-screen name="loading">
+        <p class="state">Загрузка…</p>
+      </bz-screen>
+    }
+    @case ('unpublished') {
+      <bz-screen name="unpublished">
+        <section class="state">
+          <h2>404</h2>
+          <p>Страница «Итоги года» снята с публикации — данные не выдаются.</p>
+        </section>
+      </bz-screen>
+    }
+    @case ('redirect') {
+      <!-- Гость: только обложка, без имени и видео-тайтла «Итоги года». -->
+      <bz-cover [bare]="true" />
+    }
+    @case ('ok') {
+      @if (response(); as r) {
+        @if (r.status === 'ok') {
+          @let d = r.data;
+          @let v = cardVars(d);
+          @let mode = pageMode(d);
+
+          <!-- Обложка. У поставщика и пустого года — без имени и видео-тайтла, других экранов нет. -->
+          <bz-cover
+            [year]="d.year"
+            [identity]="d.identity"
+            [audience]="d.audience"
+            [bare]="mode !== 'full'"
+          />
+
+          @if (mode === 'full') {
+          @for (group of cardScreens(d); track group[0]; let i = $index) {
+            <bz-screen [name]="group.join('-')" [scene]="screenScene(mode, i, group)">
+              <div class="card-row" [attr.data-n]="group.length">
+                @for (id of group; track id) {
+                  @switch (id) {
+                    @case ('tenders') {
+              <bz-card
+                title="События этого года"
+                lead="Сколько запросов проведено и как долго шел прием предложений"
+              >
+                <bz-stat
+                  label="событий, которые нас объединяют"
+                  [value]="v.published"
+                  [big]="true"
+                  ref="#2"
+                  formula="запросы с датой публикации ≥ 01.01.2026"
+                />
+                <bz-stat
+                  label="Сколько длились торги"
+                  [value]="v.tradingDuration"
+                  [caption]="v.tradingDurationCaption"
+                  ref="#11"
+                  formula="Σ(окончание приема КП − публикация); без дедлайна не учитываются"
+                />
+              </bz-card>
+                    }
+                    @case ('offers') {
+              <bz-card title="Вам есть из кого выбирать">
+                <bz-stat
+                  label="Вот столько было КП"
+                  [value]="v.offersTotal"
+                  [big]="true"
+                  ref="#13"
+                  formula="Σ КП на последнем этапе"
+                />
+                <bz-stat
+                  label="В среднем на один запрос"
+                  [value]="v.offersAverage"
+                  ref="#4"
+                  formula="Σ КП / кол-во завершенных запросов (итоги ≥ 01.01.2026)"
+                />
+                <bz-stat
+                  label="Компаний мечтали сотрудничать с вами"
+                  [value]="v.uniqueSuppliers"
+                  ref="#12"
+                  formula="DISTINCTCOUNT(поставщик) по всем КП, все этапы"
+                />
+              </bz-card>
+                    }
+                    @case ('popular') {
+              <bz-card title="В центре внимания" lead="Тут поставщики выстроились в очереди">
+                @if (v.popular; as t) {
+                  <a class="tender-title" [href]="t.href">{{ t.title }}</a>
+                  <bz-stat
+                    label="Предложений"
+                    [value]="t.offers"
+                    [big]="true"
+                    ref="#1"
+                    formula="MAX(КП на последнем этапе); равенство — самый ранний по публикации"
+                  />
+                } @else {
+                  <p class="empty">Нет запросов за год</p>
+                }
+              </bz-card>
+                    }
+                    @case ('outcome') {
+              <bz-card title="Успешные успехи">
+                <bz-stat
+                  label="Процент успеха"
+                  [value]="v.successRate"
+                  [caption]="v.successCaption"
+                  [big]="true"
+                  ref="#8"
+                  formula="запросы с ≥ 1 победителем / запросы с подведенными итогами × 100 %; пусто → null"
+                />
+                <bz-stat
+                  label="Счастливых поставщиков"
+                  [value]="v.winners"
+                  ref="#3"
+                  formula="DISTINCTCOUNT(поставщик), winner = 1"
+                />
+              </bz-card>
+                    }
+                    @case ('money') {
+              <bz-card title="А что по деньгам?" lead="У вас в обороте">
+                <bz-stat
+                  label="Оборот торгов"
+                  [value]="v.gmvShort"
+                  [big]="true"
+                  ref="#5 = #9"
+                  formula="Σ суммы заказа последнего этапа; валюта → RUB по текущему курсу"
+                />
+              </bz-card>
+                    }
+                    @case ('largest') {
+              <bz-card title="Самый крупный тендер" lead="Этот тендер мелочиться не стал">
+                @if (v.largest; as t) {
+                  <a class="tender-title" [href]="t.href">{{ t.title }}</a>
+                  <bz-stat
+                    label="Сумма заказа"
+                    [value]="t.amountShort"
+                    [big]="true"
+                    ref="#6"
+                    formula="MAX(сумма заказа последнего этапа); равенство — самый ранний по публикации"
+                  />
+                } @else {
+                  <p class="empty">Нет запросов за год</p>
+                }
+              </bz-card>
+                    }
+                    @case ('supplierBanner') {
+              <aside class="banner">
+                <div class="card-glass" aria-hidden="true"><div class="card-glass-bg"></div></div>
+                <h2>Итоги по закупкам — для организаторов</h2>
+                <p>
+                  Проводите закупки и продажи на Bidzaar — и в конце следующего года здесь появятся
+                  ваши рекорды: объем торгов, самые популярные тендеры и победители.
+                </p>
+              </aside>
+                    }
+                    @case ('communication') {
+              <bz-card title="Слово за слово" lead="На переговоры отправили сильнейшего">
+                <bz-stat
+                  label="Чатов с перепиской"
+                  [value]="v.chats"
+                  [big]="true"
+                  ref="#7"
+                  formula="DISTINCTCOUNT(чат), где отправлено ≥ 1 сообщения"
+                />
+                @if (v.messages; as messages) {
+                  <bz-stat
+                    label="Сообщений"
+                    [value]="messages"
+                    ref="#10"
+                    formula="MessageType = 1, MetaType = 'participant', чаты по вашим запросам"
+                  />
+                  <bz-stat
+                    label="Слов"
+                    [value]="v.words"
+                    ref="#10"
+                    formula="Σ слов в этих сообщениях"
+                  />
+                }
+              </bz-card>
+                    }
+                    @case ('promo') {
+              @if (d.promo; as promo) {
+                <bz-card title="Новый год с bidzaar" lead="Летняя и зимняя акции {{ v.year }}">
+                  <bz-stat
+                    label="Получено вами"
+                    [value]="v.personalGifts"
+                    [caption]="v.personalGiftsCaption"
+                    [big]="true"
+                    ref="#14"
+                    formula="личный разрез (источник — данные акций, уточнить)"
+                  />
+                  <bz-stat
+                    label="Получено всей компанией"
+                    [value]="v.companyGifts"
+                    [caption]="v.companyGiftsCaption"
+                    ref="#14"
+                    formula="корпоративный разрез: все сотрудники компании"
+                  />
+                </bz-card>
+              }
+                    }
+                    @case ('rank') {
+              @if (d.admin; as a) {
+              <bz-card
+                title="Результаты, которыми можно гордиться"
+                badge="Только админ компании"
+                lead="Вот что получается, когда закупки в надёжных руках"
+                [wide]="true"
+                [accent]="true"
+              >
+                <div class="grid-3">
+                  @for (item of v.percentile; track item.dimension) {
+                    <div class="percentile" [class.top]="item.top10">
+                      <div class="stat-label">{{ item.title }}</div>
+                      <div class="stat-value">{{ item.value }}</div>
+                      @if (item.top10) {
+                        <div class="top-badge">Вы в топ-10 % заказчиков Bidzaar</div>
+                      }
+                      @if (notes.visible()) {
+                        <div class="spec-note">
+                          <b>Процентиль {{ item.share }}</b>
+                          доля компаний ({{ v.populationSize }}) со значением ≥ вашего;
+                          плашка «топ-10 %» при ≤ 10 %, иначе ничего не пишем
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </bz-card>
+              }
+                    }
+                    @case ('team') {
+              @if (d.admin; as a) {
+              <bz-card
+                title="Эти люди достойны премии (или ручки с блокнотом)"
+                badge="Только админ компании"
+                [wide]="true"
+                [accent]="true"
+              >
+                @if (notes.visible()) {
+                  <div class="spec-note">
+                    <b>Обязательный блок</b> админской версии (предложено Д. Гуляевой). Равенство —
+                    по алфавиту ФИО; участников &lt; 3 — показываем всех.
+                  </div>
+                }
+                <div class="grid-3">
+                  @for (board of v.leaderboards; track board.kind) {
+                    <section class="board">
+                      <h3>{{ board.title }}</h3>
+                      <ol>
+                        @for (e of board.entries; track e.name; let i = $index) {
+                          <li>
+                            <span class="place">{{ i + 1 }}</span>
+                            <bz-avatar [name]="e.name" [src]="e.avatarUrl" [size]="32" />
+                            <span class="who">{{ e.name }}</span>
+                            <span class="score">{{ e.score }}</span>
+                          </li>
+                        } @empty {
+                          <li class="empty">Нет участников</li>
+                        }
+                      </ol>
+                    </section>
+                  }
+                </div>
+              </bz-card>
+              }
+                    }
+                  }
+                }
+              </div>
+            </bz-screen>
+          }
+
+          <!-- Финал: фон первого экрана (город) + фейерверки + анимированная ёлка;
+               поздравление — на стеклянной плашке. Скачивание итогов подключим отдельно. -->
+          <bz-screen name="finale" scene="finale">
+            <section class="finale">
+              <div class="finale-title">
+                <img
+                  class="finale-title-img"
+                  src="assets/retro/ny-title.webp"
+                  alt="С наступающим {{ d.year + 1 }}!"
+                  draggable="false"
+                />
+              </div>
+              <div class="finale-panel">
+                <div class="card-glass" aria-hidden="true"><div class="card-glass-bg"></div></div>
+                <p class="finale-text">
+                  Не всё важное попало в эти итоги. Например, сколько раз вы выручили коллег,
+                  распутали сложное и нашли решение там, где его, казалось, не было. Пусть в новом
+                  году забота, которую вы вкладываете в работу, возвращается к вам. Спасибо, что
+                  были с нами.
+                </p>
+                <p class="finale-sign">Ваша команда Bidzaar.</p>
+                <button type="button" class="finale-download" (click)="download()" [disabled]="downloading()">
+                  <svg
+                    class="fd-arrow"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 7 7"
+                    shape-rendering="crispEdges"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 0h1v3h3v1H4v3H3V4H0V3h3z" fill="currentColor" />
+                  </svg>
+                  {{ downloading() ? 'Готовим картинку…' : 'Скачать итоги' }}
+                </button>
+              </div>
+            </section>
+          </bz-screen>
+
+          @if (preview(); as p) {
+            <bz-download-preview [url]="p.url" [fileName]="p.fileName" [year]="d.year" (closed)="closePreview()" />
+          }
+
+          @if (showDownloadFab()) {
+            <button type="button" class="download-fab finale-download" (click)="download()" [disabled]="downloading()">
+              <svg
+                class="fd-arrow"
+                width="14"
+                height="14"
+                viewBox="0 0 7 7"
+                shape-rendering="crispEdges"
+                aria-hidden="true"
+              >
+                <path d="M3 0h1v3h3v1H4v3H3V4H0V3h3z" fill="currentColor" />
+              </svg>
+              {{ downloading() ? 'Готовим картинку…' : 'Скачать итоги' }}
+            </button>
+          }
+          }
+        }
+      }
+    }
+  }
+</main>

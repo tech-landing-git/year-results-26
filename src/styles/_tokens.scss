@@ -1,0 +1,94 @@
+// Библиотека цветов «Итогов года» v2 — ретро-пиксельный стиль.
+//
+// Палитра снята с ассетов assets/retro-style/ (обложка cover.png, title-1.webm,
+// персонажи): ночная Москва в фиолетово-индиговых тонах, неоновый розовый,
+// лавандовый снег. Брендовый розовый (#FF0066) — из цветовой схемы Bidzaar [4.15]
+// (openspec/changes/year-results-2026/design.md), он же цвет шапок у персонажей.
+//
+// Как пользоваться: в стилях — только var(--rt-*), сырые hex живут здесь.
+// Палитра (`$palette`) — «краски»; роли (`$roles`) — что из них чем красить.
+// Меняя стиль, правим роли, а не компоненты.
+
+// ── Краски ─────────────────────────────────────────────────────────────────
+$palette: (
+  // Ночное небо, от верха к горизонту (обложка, верхняя треть).
+  'night-950': #12052e,
+  'night-900': #1c0848,
+  'night-800': #2a0a6e,
+  'night-700': #360396, // небо у верхнего края обложки
+  'night-600': #41039b, // небо в середине
+  'night-500': #5c5bec, // небо у горизонта, подсветка зданий
+
+  // Лаванда — снег на площади и светлые блики.
+  'lavender-500': #8c61fa, // снег в тени
+  'lavender-400': #a783fd, // снег на свету
+  'lavender-300': #c4b0ff,
+  'lavender-200': #ddd2ff,
+  'lavender-100': #f1ecff,
+
+  // Неон — вывески, «b» над городом, гирлянды.
+  'neon-magenta': #c60aeb,
+  'neon-pink': #f070f0,
+  'neon-rose': #ff8fc8, // «26» в заголовке
+  'brand-pink': #ff0066, // шапки, бренд
+  'brand-pink-dark': #cc0052,
+
+  // Акценты персонажей и ёлки.
+  'pine': #1d4250, // хвоя
+  'gold': #ffd76a, // звезда на ёлке, огоньки
+  'mint': #59e0b0, // «хорошие» значения
+  'snow': #ffffff,
+);
+
+// ── Роли ───────────────────────────────────────────────────────────────────
+$roles: (
+  // Страница
+  'page-bg': 'night-900',
+  'page-bg-deep': 'night-950',
+  'text': 'lavender-100',
+  'text-muted': 'lavender-300',
+  'line': 'night-600',
+
+  // Карточки — «окна» в стиле пиксельного UI: тёмная плашка, светлая рамка.
+  'surface': 'night-800',
+  'surface-raised': 'night-700',
+  'surface-border': 'lavender-500',
+  'surface-shadow': 'night-950',
+
+  // Акценты
+  'accent': 'brand-pink',
+  'accent-strong': 'brand-pink-dark',
+  'accent-soft': 'night-700',
+  'accent-text': 'neon-rose',
+  'highlight': 'neon-pink',
+  // Числа и ссылки карточек — роли для встройки: хост переопределяет --rt-*, не компоненты.
+  'number': 'neon-rose',
+  'number-strong': 'brand-pink',
+  'link': 'lavender-100',
+  'link-hover': 'neon-rose',
+
+  // Статусы
+  'good': 'mint',
+  'note': 'gold',
+
+  // Снег (canvas читает эти переменные)
+  'snow-front': 'snow',
+  'snow-back': 'lavender-200',
+  'snow-shade': 'lavender-500',
+);
+
+@mixin emit {
+  :root {
+    color-scheme: dark;
+    @each $name, $value in $palette {
+      --rt-#{$name}: #{$value};
+    }
+    @each $role, $paint in $roles {
+      --rt-#{$role}: var(--rt-#{$paint});
+    }
+
+    // Размеры чисел. Хост может переопределить, не трогая .stat.
+    --rt-number-size: 22px;
+    --rt-number-size-big: 34px;
+  }
+}

@@ -1,0 +1,129 @@
+// Превью PNG: тёмный оверлей, пиксельный диалог, кнопка-скачивание как у «Скачать итоги».
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--rt-night-950) 80%, transparent);
+}
+
+.dialog {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  // 100% — от контента фиксированного хоста, а не от вьюпорта: 96vw здесь
+  // не работает — хост занимает client-область (вьюпорт минус скроллбар),
+  // и диалог по vw шире хоста выходил за край экрана (мобильные).
+  width: min(780px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: hidden;
+  padding: 20px;
+  background: color-mix(in srgb, var(--rt-night-900) 94%, transparent);
+  border: 2px solid color-mix(in srgb, var(--rt-lavender-500) 60%, transparent);
+  box-shadow:
+    inset 2px 2px 0 color-mix(in srgb, var(--rt-lavender-100) 12%, transparent),
+    inset -2px -2px 0 color-mix(in srgb, var(--rt-night-950) 55%, transparent),
+    8px 8px 0 color-mix(in srgb, var(--rt-night-950) 60%, transparent);
+  text-align: center;
+}
+
+.preview-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+}
+
+.dialog h2 {
+  flex: none;
+  margin: 0;
+  font-size: 20px;
+  color: var(--rt-snow);
+}
+
+.dialog-foot {
+  flex: none;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  width: 100%;
+}
+
+.dialog img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 2px solid color-mix(in srgb, var(--rt-lavender-500) 40%, transparent);
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--rt-text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.dp-close {
+  padding: 10px 16px;
+  border: 2px solid color-mix(in srgb, var(--rt-lavender-500) 55%, transparent);
+  background: transparent;
+  color: var(--rt-lavender-300);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dp-close:hover {
+  border-color: var(--rt-lavender-200);
+  color: var(--rt-snow);
+}
+
+.dp-save {
+  --px: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border: 0;
+  text-decoration: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--rt-snow);
+  background: linear-gradient(180deg, var(--rt-neon-pink) 0%, var(--rt-brand-pink) 100%);
+  clip-path: polygon(
+    var(--px) 0,
+    calc(100% - var(--px)) 0,
+    calc(100% - var(--px)) var(--px),
+    100% var(--px),
+    100% calc(100% - var(--px)),
+    calc(100% - var(--px)) calc(100% - var(--px)),
+    calc(100% - var(--px)) 100%,
+    var(--px) 100%,
+    var(--px) calc(100% - var(--px)),
+    0 calc(100% - var(--px)),
+    0 var(--px)
+  );
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--rt-neon-pink) 55%, transparent));
+  transition: transform 140ms ease, filter 200ms ease;
+}
+.dp-save:hover {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--rt-neon-pink) 75%, transparent));
+}

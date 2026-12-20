@@ -1,0 +1,39 @@
+// Экран fireworks: площадь, вспышки, персонажи.
+//
+// Вёрстка экрана и окна карточек — ЕДИНАЯ, scenes/layout.scss
+// (правила — RESPONSIVE.md). Здесь только слои сцены:
+//   3-bg.webp        — площадь (фон, .far — общий, layout.scss);
+//   3-fireworks.webp — вспышки в небе (mid-слой, z2);
+//   3-char.webp      — передний план справа/снизу (front-слой, z4).
+// Параллакс только у fireworks и chars.
+//
+// Слойность (правило 5): вспышки (z2) → окно карточек (z3, layout.scss)
+// → персонажи (z4).
+
+:host.scene-fireworks {
+  .fireworks {
+    --depth: 14px;
+    --lift: -12cqh; // mid: при уходе экрана обгоняет фон
+    z-index: 2;
+    // Слой ~3:2 в сцене 16:9 — cover, вспышки в верхней половине.
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  .chars {
+    --depth: 30px;
+    --lift: -22cqh; // front: сильнее mid
+    z-index: 4;
+    // Санки справа внизу — якорим низ и правый край.
+    object-fit: cover;
+    object-position: right bottom;
+  }
+
+  .fireworks,
+  .chars {
+    transform: translate(
+      round(calc(var(--mx, 0) * var(--depth) * -1), 2px),
+      round(calc(var(--my, 0) * var(--depth) * -0.6 + var(--sy, 0) * var(--lift)), 2px)
+    );
+  }
+}

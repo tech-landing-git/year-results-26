@@ -1,0 +1,65 @@
+// Экран finale — «прощальный кадр»: фон первого экрана (город из обложки)
+// и анимированная ёлка обложки позади поздравления.
+// Поздравление — стеклянная плашка (см. styles.scss, .finale-panel), z выше сцены.
+//
+// Геометрия ёлки — как на обложке (cover.scss): кадр video 834×1112,
+// основание ствола на 92% высоты кадра, стоит в центре площади (50%, 86.5%),
+// плюс чуть ниже точки обложки ($tree-drop), чтобы не упиралась в заголовок.
+
+$tree-h: 0.85; // высота кадра ёлки (доля сцены)
+$spot-y: 0.865; // где стоит ёлка (доля сцены)
+$tree-drop: 8cqh; // между исходными 5cqh и слишком низкими 12cqh
+
+:host.scene-finale {
+  // Фон — тот же кадр, что обложка: 16:9 cover, чуть ниже центра (stage-top 0.55).
+  --stage-top: calc((100cqh - var(--stage-h)) * 0.55);
+
+  .far {
+    object-fit: cover;
+    object-position: center center;
+  }
+
+  // Ёлка: та же точка и глубина, что на обложке. Кадр больше окна по высоте
+  // не нужен — scene 16:9 cover, как на обложке.
+  .tree {
+    z-index: 3;
+    position: absolute;
+    display: block;
+    left: 50%;
+    translate: -50% 0;
+    height: calc(var(--stage-h) * #{$tree-h});
+    aspect-ratio: 834 / 1112;
+    // До низа сцены остаётся (1 − spot-y); отступ 8% кадра — ствол ниже основания;
+    // $tree-drop — дополнительное опускание.
+    bottom: calc(var(--stage-h) * #{1 - $spot-y} - var(--stage-h) * #{$tree-h * 0.08} - #{$tree-drop});
+    pointer-events: none;
+    user-select: none;
+    --depth: 22px;
+    --lift: 18cqh;
+    transform: translate(
+      round(calc(var(--mx, 0) * var(--depth) * -1), 2px),
+      round(calc(var(--my, 0) * var(--depth) * -0.6 + var(--sy, 0) * var(--lift)), 2px)
+    );
+  }
+}
+
+@media (max-width: 800px) {
+  :host.scene-finale {
+    // Плашка выше окна, но город должен кадрироваться как на стартовом экране,
+    // а не растягиваться на всю высоту контейнера.
+    --stage-h: calc(max(100svh - var(--demo-h, 0px), 100cqw / #{16 / 9}) * 1.03);
+    --stage-w: calc(max(100cqw, (100svh - var(--demo-h, 0px)) * #{16 / 9}) * 1.03);
+    --stage-top: calc(((100svh - var(--demo-h, 0px)) - var(--stage-h)) * 0.55);
+    --stage-left: calc((100cqw - var(--stage-w)) * 0.5);
+
+    .far {
+      top: var(--stage-top);
+      left: var(--stage-left);
+      right: auto;
+      bottom: auto;
+      width: var(--stage-w);
+      height: var(--stage-h);
+      object-fit: cover;
+    }
+  }
+}

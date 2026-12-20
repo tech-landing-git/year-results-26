@@ -1,0 +1,76 @@
+// Экран room: уютная комната.
+//
+// Вёрстка экрана и окна карточек — ЕДИНАЯ, scenes/layout.scss
+// (правила — RESPONSIVE.md). Здесь только слои сцены:
+//   room-bg.webp    — фон комнаты (.far — общий, layout.scss), без параллакса;
+//   room-tree.webp  — ёлка с подарками (mid-слой, спрайт, z4);
+//   room-chars.webp — пёс слева / человек справа (front-слой, спрайт, z4).
+// Параллакс только у ёлки и персонажей.
+//
+// Слойность (правило 5): фон → окно карточек (z3, layout.scss) → ёлка и
+// персонажи (z4). На M/S — layout.scss (карточки сверху).
+// На S .chars уводит под карточки layout.scss, здесь — только размер.
+
+:host.scene-room {
+  // Ёлка — в свободной стене справа от окна, левее камина.
+  .tree {
+    --depth: 14px;
+    --lift: -12cqh;
+    --h: min(84cqh, 1000px);
+    z-index: 4;
+    position: absolute;
+    height: var(--h);
+    width: auto;
+    aspect-ratio: 1212 / 1213;
+    object-fit: contain;
+    left: calc(var(--stage-left) + var(--stage-w) * 0.45);
+    bottom: 7cqh;
+    top: auto;
+    right: auto;
+    pointer-events: none;
+    user-select: none;
+    transform: translate(
+      round(calc(var(--mx, 0) * var(--depth) * -1), 2px),
+      round(calc(var(--my, 0) * var(--depth) * -0.6 + var(--sy, 0) * var(--lift)), 2px)
+    );
+  }
+
+  // Персонажи — правее ёлки у камина.
+  .chars {
+    --depth: 28px;
+    --lift: -22cqh;
+    --h: min(84cqh, 1000px);
+    z-index: 4;
+    position: absolute;
+    height: var(--h);
+    width: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+    left: calc(var(--stage-left) + var(--stage-w) * 0.44);
+    bottom: -1cqh;
+    top: auto;
+    right: auto;
+    pointer-events: none;
+    user-select: none;
+    transform: translate(
+      round(calc(var(--mx, 0) * var(--depth) * -1), 2px),
+      round(calc(var(--my, 0) * var(--depth) * -0.6 + var(--sy, 0) * var(--lift)), 2px)
+    );
+  }
+
+}
+
+@media (max-width: 800px) {
+  :host.scene-room {
+    // На узком кадре ёлка и персонаж крупнее; з-порядок (под карточки) и
+    // правый нижний угол — единое правило, layout.scss (правило 5).
+    .tree {
+      --h: min(78cqh, 640px);
+      opacity: 0.92;
+    }
+
+    .chars {
+      --h: min(68cqh, 540px);
+    }
+  }
+}

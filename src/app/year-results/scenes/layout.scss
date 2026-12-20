@@ -1,0 +1,391 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Единая вёрстка экранов с данными: village / fireworks / room / snow.
+// Текст правил — RESPONSIVE.md в корне прототипа; этот файл — их единственный
+// источник в CSS.
+//
+// Режимы (по ширине; высота влияет только на L):
+//  L        > 1024 px, высота > 800 px — экран ровно окно; окно карточек
+//           absolute: top 23.5cqh, left 8cqw, right 25cqw, max-height 67cqh,
+//           overflow: auto (переполнение — zoom-подгонка, fitCardWindow).
+//  L-short  > 1024 px, высота ≤ 800 px — экран растёт по контенту; окно в
+//           потоке: margin 52px 25cqw 24px 12px; прокрутка нативная.
+//  M        801–1024 px — окно-полоса на всю высоту: left/right 12px,
+//           колонна по центру, overflow: auto (zoom-подгонка).
+//  S        ≤ 800 px — экран растёт; окно в потоке (margin 12px);
+//           персонажи — позади карточек.
+//
+// Здесь запрещены различия между сценами: все четыре сцены получают одно и то
+// же окно, логотип и слойность. Новая сцена подключается добавлением класса
+// scene-* в списки селекторов этого файла; её файл пишет ТОЛЬКО слои
+// (ассеты, размеры, параллакс, z внутри сцены — см. village.scss).
+//
+// Важно про порядок (закреплён в styleUrls у Screen, ui.ts):
+//  village → fireworks → room → snow → layout → finale.
+//  Финал — не экран с данными: хост на L-short и S ведёт себя как здесь
+//  (container/height), базовое окно финала — ниже (секция «Окно финала»),
+//  стад-геометрия и кроп фона на S — finale.scss (идёт ПОСЛЕ этого файла).
+// ═══════════════════════════════════════════════════════════════════════════
+
+$ratio: calc(16 / 9);
+$overscan: 1.03; // запас сцены под параллакс слоёв
+
+// База любого bz-screen (включая экраны без сцены: загрузка / 404).
+:host {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+// ── Хост сцены ──────────────────────────────────────────────────────────────
+// Сцена 16:9 cover (без letterbox). size-контейнер, чтобы cqw/cqh считались
+// от самого экрана, а не от вьюпорта.
+:host.scene-village,
+:host.scene-fireworks,
+:host.scene-room,
+:host.scene-snow,
+:host.scene-finale {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: block;
+  height: calc(100svh - var(--demo-h, 0px));
+  min-height: 560px;
+  padding: 0;
+  container-type: size;
+  background: var(--rt-night-950);
+  scroll-snap-align: start;
+
+  --stage-h: calc(max(100cqh, 100cqw / #{$ratio}) * #{$overscan});
+  --stage-w: calc(max(100cqw, 100cqh * #{$ratio}) * #{$overscan});
+  --stage-top: calc((100cqh - var(--stage-h)) * 0.5);
+  --stage-left: calc((100cqw - var(--stage-w)) * 0.5);
+}
+
+// Слойность (правило 5): фон z0 → снег задний z1 → карточки z2–3 →
+// персонажи/рамка z3–4 → снег передний z5. На M и S персонажи уходят
+// под карточки — ниже.
+.snow-back {
+  z-index: 1;
+}
+.snow-front {
+  z-index: 5;
+}
+
+// Слои-картинки: рамка сцены 16:9 в координатах стадии.
+.layer {
+  position: absolute;
+  left: var(--stage-left);
+  top: var(--stage-top);
+  width: var(--stage-w);
+  height: var(--stage-h);
+  // Оверлеи по умолчанию cover (не 16:9) — пропорции не ломаем.
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+// Фон 16:9 — fill; лёгкий scroll-параллакс: фон отстаёт при уходе экрана.
+.far {
+  z-index: 0;
+  object-fit: fill;
+  --lift: 14cqh;
+  transform: translate(0, round(calc(var(--sy, 0) * var(--lift)), 2px));
+}
+
+// ── Окно карточек: одна геометрия для всех сцен (правило 1) ─────────────────
+// Базовое состояние (экраны без сцены: загрузка / 404) — в потоке.
+// z-индекса здесь нет: z окна — часть слойности (правило 5) и задается
+// отдельно, чтобы не перебивать правила режимов ниже.
+:host .screen-inner {
+  position: relative;
+}
+
+// L — окно неба: одинаковые top/left/right у всех сцен. Правый край 25cqw —
+// зона персонажей; у snow персонажей нет, но окно общее: карточки во всех
+// сценах одной ширины, левый край и логотип сходятся по раме.
+:host.scene-village .screen-inner,
+:host.scene-fireworks .screen-inner,
+:host.scene-room .screen-inner,
+:host.scene-snow .screen-inner {
+  position: absolute;
+  top: 23.5cqh;
+  left: 8cqw;
+  right: 25cqw;
+  width: auto;
+  max-width: none;
+  // 67cqh, а не 50: карточки стали выше (заголовки/фразы + плашки значений),
+  // при 50cqh нижний край уезжал за окно и появлялся внутренний скролл.
+  max-height: 67cqh;
+  padding: 20px;
+  display: flex;
+  // safe: при переполнении окна контент возвращается к началу, а не
+  // обрезается сверху (классическая ловушка center в скролл-контейнере).
+  align-items: safe center;
+  justify-content: flex-start;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rt-lavender-500) transparent;
+}
+
+// Слойность окна (правило 5) — здесь, а не в файлах сцен, чтобы не зависеть
+// от порядка стилей. Действует на L и S (в S персонажи уходят под карточки,
+// z1); на M блок ниже перебивает z6 (стоит позже).
+// village — ПОД передним планом сцены (карточки стоят в долине);
+// остальные — над mid-слоями, под передними (z4).
+:host.scene-village .screen-inner {
+  z-index: 2;
+}
+:host.scene-fireworks .screen-inner,
+:host.scene-room .screen-inner,
+:host.scene-snow .screen-inner {
+  z-index: 3;
+}
+
+// Логотип — по раме окна (правило 4: общий для всех сцен с карточками).
+// Левый край — по раме карточки (окно 8cqw + подложка 14px); зазор только
+// снизу: низ логотипа на 10px выше верха окна → до рамы карточки 24px.
+// ВАЖНО: стоит ДО медиа-правил — при равной специфичности позднее выигрывает.
+:host:has(.card-row)::before {
+  content: '';
+  position: absolute;
+  left: calc(8cqw + 14px);
+  top: calc(23.5cqh - 38px);
+  height: 28px;
+  width: 112px; // ассет 2048×512 (4:1)
+  background: url('/assets/retro/bdz-logo.webp') no-repeat center / contain;
+  pointer-events: none;
+  z-index: 4; // выше фоновых слоёв сцены (макс. 3), ниже переднего снега (5)
+}
+
+// Окно финала — единственное, что НЕ подчиняется правилам данных сцен
+// (плашка по центру экрана, а не в «окне карточек»). Стоит ДО медиа-правил:
+// на S блок ниже вернёт окно в поток, как и у остальных сцен.
+:host.scene-finale .screen-inner {
+  position: absolute;
+  inset: 0;
+  z-index: 4; // выше ёлки (z3), ниже переднего снега (z5)
+  width: auto;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px 16px 32px;
+  overflow: visible;
+}
+
+// ── L-short: короткое окно (≤ 800 px по высоте, > 1024 px по ширине) ────────
+// size-контейнер несовместим с height: auto — снимаем, сцену пересчитываем от
+// вьюпорта. Слойные сцены (.far/.near/.chars) остаются в стадии 16:9 —
+// стад на таких размерах накрывает контейнер с запасом (overscan 1.03) и
+// фон остаётся в масштабе персонажей. Окно карточек — в потоке: вместо
+// zoom-подгонки экран растёт; пока не доскроллен, колесо нативное (page.ts).
+@media (max-height: 800px) and (min-width: 1025px) {
+  :host.scene-village,
+  :host.scene-fireworks,
+  :host.scene-room,
+  :host.scene-snow,
+  :host.scene-finale {
+    container-type: normal;
+    height: auto;
+    min-height: calc(100svh - var(--demo-h, 0px));
+    // Глобальная .screen несёт place-items: center, и Chromium применяет его
+    // даже к block-хосту: в-поточное окно с width: auto сжимается до
+    // max-content и центрируется (у room — узкая колонка в центре экрана).
+    // Снимаем: окно занимает всю ширину по полям, левый край — под логотип.
+    place-items: normal;
+    --stage-h: calc(max(100svh - var(--demo-h, 0px), 100cqw / #{$ratio}) * #{$overscan});
+    --stage-w: calc(max(100cqw, (100svh - var(--demo-h, 0px)) * #{$ratio}) * #{$overscan});
+    --stage-top: calc(((100svh - var(--demo-h, 0px)) - var(--stage-h)) * 0.5);
+    --stage-left: calc((100cqw - var(--stage-w)) * 0.5);
+  }
+
+  // Окно карточек — в потоке, ОДНА геометрия для всех сцен
+  // (52px сверху ≈ 23.5cqh типового окна, 12px слева — по раме).
+  :host.scene-village .screen-inner,
+  :host.scene-fireworks .screen-inner,
+  :host.scene-room .screen-inner,
+  :host.scene-snow .screen-inner {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    margin: 52px 25cqw 24px 12px;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  // .far НЕ трогаем: базовая .layer держит стади 16:9 (fill), которая на
+  // L-short размерах накрывает растущий контейнер. Важно: width/height: auto
+  // у <img> = ЕСТЕСТВЕННЫЙ размер файла (2000 px) — фон зумится в ~1.7 раза
+  // и отстает от масштаба персонажей («фон растянут»).
+
+  // Передний план (рамка/персонажи) — к правому нижнему краю и ПОД карточки
+  // (правило 5): иначе персонажи наезжают на карточный блок.
+  :host.scene-village .near,
+  :host.scene-fireworks .chars,
+  :host.scene-room .tree,
+  :host.scene-room .chars {
+    top: auto;
+    bottom: 0;
+    left: auto;
+    right: -150px;
+    object-position: right bottom;
+    z-index: 1;
+  }
+
+  // Логотип — в левом верхнем углу экрана, над карточным блоком.
+  :host:has(.card-row)::before {
+    top: 12px;
+    left: 26px;
+  }
+}
+
+// ── M: 801–1024 px — полоса на всю высоту окна, колонна по центру ───────────
+@media (max-width: 1024px) {
+  :host.scene-village .screen-inner,
+  :host.scene-fireworks .screen-inner,
+  :host.scene-room .screen-inner,
+  :host.scene-snow .screen-inner {
+    top: 0;
+    bottom: 0;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    // Персонажи/рамка — под карточки (правило 5), чтобы не закрывать текст.
+    z-index: 6;
+  }
+
+  // Логотип — по центру над блоком карточек (верхний логотип выключен;
+  // правило действует и на S — там тот же логотип).
+  :host:has(.card-row)::before {
+    content: none;
+  }
+  :host.scene-village .screen-inner::before,
+  :host.scene-fireworks .screen-inner::before,
+  :host.scene-room .screen-inner::before,
+  :host.scene-snow .screen-inner::before {
+    content: '';
+    display: block;
+    width: 112px;
+    height: 28px;
+    margin: 0 auto 12px;
+    background: url('/assets/retro/bdz-logo.webp') no-repeat center / contain;
+    flex: none;
+  }
+}
+
+// ── S: ≤ 800 px — экран растёт, персонажи позади ────────────────────────────
+@media (max-width: 800px) {
+  :host.scene-village,
+  :host.scene-fireworks,
+  :host.scene-room,
+  :host.scene-snow,
+  :host.scene-finale {
+    // size-контейнер не даёт height: auto расти по карточкам — снимаем.
+    container-type: normal;
+    height: auto;
+    min-height: calc(100svh - var(--demo-h, 0px));
+    // Глобальная .screen задаёт place-items: center. Хост сцены — block, а
+    // .screen-inner в потоке (position: relative): Chromium выравнивает
+    // вложенные блоки по box-alignment даже в block layout, и блок с
+    // width: auto сжимается до max-content по центру (у village это
+    // незаметно — контент шире окна, у остальных сцен карточки плывут узкой
+    // колонкой). Снимаем выравнивание.
+    place-items: normal;
+    --stage-h: calc(max(100svh - var(--demo-h, 0px), 100cqw / #{$ratio}) * #{$overscan});
+    --stage-w: calc(max(100cqw, (100svh - var(--demo-h, 0px)) * #{$ratio}) * #{$overscan});
+    --stage-top: calc(((100svh - var(--demo-h, 0px)) - var(--stage-h)) * 0.5);
+    --stage-left: calc((100cqw - var(--stage-w)) * 0.5);
+  }
+
+  // Контейнер растёт выше сцены (одноколоночные карточки) — фон обязан
+  // закрыть его на любую высоту: 100%/cover от хоста, центральный срез кадра
+  // (как на стадии 16:9). width/height: auto здесь нельзя — у <img> это
+  // естественный размер файла (2000 px) и кадр зумится в ~5 раз.
+  :host.scene-village .far,
+  :host.scene-fireworks .far,
+  :host.scene-room .far,
+  :host.scene-snow .far {
+    left: 0;
+    top: 0;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  // Рамка/персонажи закрывают текст на узком кадре — уводим в правый нижний
+  // угол и под карточки (правило 5). Ёлка room-сцены — только под хостом
+  // room: класс .tree общий с видео-ёлкой финала, его задевать нельзя.
+  :host.scene-village .near,
+  :host.scene-fireworks .chars,
+  :host.scene-room .tree,
+  :host.scene-room .chars {
+    top: auto;
+    bottom: 0;
+    left: auto;
+    right: -150px;
+    object-position: right bottom;
+    z-index: 1;
+  }
+
+  // Окно карточек — в потоке. Финал тоже: плашка поздравления растит экран.
+  :host.scene-village .screen-inner,
+  :host.scene-fireworks .screen-inner,
+  :host.scene-room .screen-inner,
+  :host.scene-snow .screen-inner,
+  :host.scene-finale .screen-inner {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-height: none;
+    height: auto;
+    margin: 12px;
+    overflow: visible;
+  }
+
+  // Мобильный: единственный логотип — по центру над карточками (::before у
+  // .screen-inner, тот же, что на M). Верхний ::before хоста остаётся
+  // выключенным (M-блок).
+  :host:has(.card-row) .screen-inner {
+    margin-top: 50px; // отступ сверху до логотипа над карточками
+    margin-left: 8px;
+    margin-right: 8px;
+    width: auto;
+    max-width: none;
+  }
+}
+
+// --sy 0→1, пока экран уходит при прокрутке (все слоёные сцены).
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    :host.scene-village,
+    :host.scene-fireworks,
+    :host.scene-room,
+    :host.scene-snow,
+    :host.scene-finale {
+      animation: scene-leave linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes scene-leave {
+  from {
+    --sy: 0;
+  }
+  to {
+    --sy: 1;
+  }
+}
