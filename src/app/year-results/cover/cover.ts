@@ -35,6 +35,21 @@ const PARALLAX_EASE = 0.08;
   template: `
     <h1 class="sr-only">Итоги года {{ year() }}</h1>
 
+    <!-- «Назад на главную» — слева сверху обложки, без фона (в продукте — в хедере). -->
+    <button type="button" class="cover-back" (click)="goBack()">
+      <svg
+        class="back-arrow"
+        width="14"
+        height="14"
+        viewBox="0 0 7 7"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+      >
+        <path d="M1 1h1v1H1zM0 2h3v1H0zM0 3h7v1H0zM0 4h3v1H0zM1 5h1v1H1z" fill="currentColor" />
+      </svg>
+      Назад на главную
+    </button>
+
     <!-- Имя и видео-тайтл скрыты на обложке поставщика, пустого года и гостя. -->
     @if (!bare() && identity(); as id) {
       <div class="identity-block">
@@ -94,6 +109,11 @@ export class Cover {
   readonly bare = input(false);
   readonly back = SNOW_BACK;
   readonly front = SNOW_FRONT;
+
+  /** «Назад на главную»: прототип без роутера — на предыдущую страницу; в продукте — на главную Bidzaar. */
+  goBack(): void {
+    this.document.defaultView?.history.back();
+  }
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);

@@ -107,6 +107,58 @@ $layers: (
   white-space: nowrap;
 }
 
+// ── «Назад на главную» ─────────────────────────────────────────────────────
+// Слева сверху, без фона: текст + пиксельная стрелка. Поверх переднего снега
+// (z7) и блока имени (z8). На hover — неоновый акцент и пиксельный шаг
+// стрелки влево (2px — шаг пикселей обложки).
+.cover-back {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rt-snow);
+  // Тень читаемости: верх обложки — небо, но там есть звёзды и свет.
+  text-shadow: 1px 1px 0 color-mix(in srgb, var(--rt-night-950) 70%, transparent);
+}
+.cover-back .back-arrow {
+  flex: none;
+  transition: transform 140ms ease;
+}
+.cover-back:hover {
+  color: var(--rt-accent-text);
+}
+.cover-back:hover .back-arrow {
+  transform: translateX(-2px);
+}
+.cover-back:active .back-arrow {
+  transform: translateX(0);
+}
+.cover-back:focus-visible {
+  outline: 2px solid var(--rt-lavender-200);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-back .back-arrow {
+    transition: none;
+  }
+}
+@media (max-width: 700px) {
+  .cover-back {
+    top: 14px;
+    left: 14px;
+  }
+}
+
 video {
   position: absolute;
   display: block;
